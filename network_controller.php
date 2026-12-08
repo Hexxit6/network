@@ -66,15 +66,25 @@ class Network_controller extends Module_controller
         // Compile SQL
         $cnt = 0;
         $sel_arr = array('COUNT(1) as count');
+        $bindings = array();
         foreach ($router_arr as $key => $value) {
             if (is_scalar($value)) {
                 $value = array($value);
             }
             $when_str = '';
-            foreach ($value as $k => $v) {
-                $when_str .= sprintf(" WHEN ipv4router LIKE '%s%%' THEN 1", $v);
+            foreach ($value as $v) {
+                // Skip anything that is not a plausible IP address prefix
+                if (! is_scalar($v) || ! preg_match('/^[0-9A-Fa-f.:]{1,45}$/', $v)) {
+                    continue;
+                }
+                $when_str .= " WHEN ipv4router LIKE ? THEN 1";
+                $bindings[] = $v . '%';
             }
-            $sel_arr[] = "SUM(CASE $when_str ELSE 0 END) AS r{$cnt}";
+            if ($when_str !== '') {
+                $sel_arr[] = "SUM(CASE $when_str ELSE 0 END) AS r{$cnt}";
+            } else {
+                $sel_arr[] = "0 AS r{$cnt}";
+            }
             $cnt++;
         }
         $sql = "SELECT " . implode(', ', $sel_arr) . " FROM network
@@ -82,7 +92,7 @@ class Network_controller extends Module_controller
             WHERE ipv4router != '(null)' AND ipv4router != ''".get_machine_group_filter('AND');
 
         // Create Out array
-        if ($obj = current($reportdata->query($sql))) {
+        if ($obj = current($reportdata->query($sql, $bindings))) {
             $cnt = $total = 0;
             foreach ($router_arr as $key => $value) {
                 $col = 'r' . $cnt++;
