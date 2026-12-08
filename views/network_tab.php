@@ -5,6 +5,14 @@
 
 <script>
 $(document).on('appReady', function(){
+
+    // Escape client supplied values before adding them to HTML strings
+    var escapeHtml = function(value){
+        return String(value).replace(/[&<>"']/g, function(c){
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    };
+
     $.getJSON(appUrl + '/module/network/get_tab_data/' + serialNumber, function(data){
         if( ! data ){
             // Change loading message to no data
@@ -52,7 +60,7 @@ $(document).on('appReady', function(){
                            rows = rows + '<tr><th>'+i18n.t('network.'+prop)+'</th><td>BOOTP</td></tr>';
                         } else if(prop == "wireless_card_type" && d[prop].includes("spairport_wireless_card_type_wifi")){
                            // Apple Silicon Macs report this differently
-                           rows = rows + '<tr><th>'+i18n.t('network.'+prop)+'</th><td>'+d[prop].replace("spairport_wireless_card_type_wifi", "Wi-Fi")+'</td></tr>';
+                           rows = rows + '<tr><th>'+i18n.t('network.'+prop)+'</th><td>'+escapeHtml(d[prop]).replace("spairport_wireless_card_type_wifi", "Wi-Fi")+'</td></tr>';
                             
                         // Boolean Values
                         } else if((prop == 'overrideprimary' || prop == 'ipv6coverrideprimary' || prop == 'airdrop_supported' || prop == 'wow_supported')&& d[prop] == "1"){
@@ -62,16 +70,18 @@ $(document).on('appReady', function(){
 
                         // // Format supported channels
                         } else if (prop == 'supported_channels'){
-                           d[prop] = d[prop].replace(" 10 (2GHz)", "<br> 10 (2GHz)").replace(" 100 (5GHz)", "<br>100 (5GHz)").replace(" 128 (5GHz)", "<br>128 (5GHz)").replace(" 157 (5GHz)", "<br>157 (5GHz)").replace("36 (5GHz)", "<br><br>36 (5GHz)").replace(" 33 (6GHz)", "<br>33 (6GHz)").replace(" 65 (6GHz)", "<br>65 (6GHz)").replace(" 97 (6GHz)", "<br>97 (6GHz)").replace(" 125 (6GHz)", "<br>125 (6GHz)").replace(" 153 (6GHz)", "<br>153 (6GHz)").replace(" 181 (6GHz)", "<br>181 (6GHz)").replace(" 209 (6GHz)", "<br>209 (6GHz)").replace(" 1 (6GHz)", "<br><br>1 (6GHz)")
+                           d[prop] = escapeHtml(d[prop]).replace(" 10 (2GHz)", "<br> 10 (2GHz)").replace(" 100 (5GHz)", "<br>100 (5GHz)").replace(" 128 (5GHz)", "<br>128 (5GHz)").replace(" 157 (5GHz)", "<br>157 (5GHz)").replace("36 (5GHz)", "<br><br>36 (5GHz)").replace(" 33 (6GHz)", "<br>33 (6GHz)").replace(" 65 (6GHz)", "<br>65 (6GHz)").replace(" 97 (6GHz)", "<br>97 (6GHz)").replace(" 125 (6GHz)", "<br>125 (6GHz)").replace(" 153 (6GHz)", "<br>153 (6GHz)").replace(" 181 (6GHz)", "<br>181 (6GHz)").replace(" 209 (6GHz)", "<br>209 (6GHz)").replace(" 1 (6GHz)", "<br><br>1 (6GHz)")
                            rows = rows + '<tr><th>'+i18n.t('network.'+prop)+'</th><td>'+d[prop]+'</td></tr>';
 
                         // Format DHCP DNS
                         } else if (prop == 'dhcp_domain_name_servers'){
-                           d[prop] = d[prop].replace(", ", ",<br>")
+                           d[prop] = escapeHtml(d[prop]).replace(", ", ",<br>")
                            rows = rows + '<tr><th>'+i18n.t('network.'+prop)+'</th><td>'+d[prop]+'</td></tr>';
 
                         // Append to the client detail, only if it is an active network service and we've not already appeneded the data
                         } else if(d["status"] == "1" && ((prop == "ipv4ip" || prop == "ipv4dns" || prop == "ipv6ip" || prop == "ipv6dns" || prop == "ethernet"|| prop == "externalip") && ! clientDetail.includes(prop))){
+
+                           d[prop] = escapeHtml(d[prop])
 
                            // Format DNS lines if more than one DNS server
                            if (prop == "ipv4dns"){
@@ -129,7 +139,7 @@ $(document).on('appReady', function(){
                                        .append($('<th>')
                                            .append(i18n.t('network.active_service')))
                                        .append($('<td>')
-                                           .append(d["service"])))
+                                           .text(d["service"])))
                                }
                            }
 
@@ -141,7 +151,7 @@ $(document).on('appReady', function(){
                                    .append(d[prop])))
                             
                         } else {
-                           rows = rows + '<tr><th>'+i18n.t('network.'+prop)+'</th><td>'+d[prop]+'</td></tr>';
+                           rows = rows + '<tr><th>'+i18n.t('network.'+prop)+'</th><td>'+escapeHtml(d[prop])+'</td></tr>';
                         }
                     }
                 }
@@ -153,7 +163,7 @@ $(document).on('appReady', function(){
                         .append($('<a href="#tab_wifi-tab">')
                             .append($('<i>')
                                 .addClass('fa fa-wifi'))
-                            .append(' '+d.service)))
+                            .append(' '+escapeHtml(d.service))))
                         .append($('<div style="max-width:850px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -164,7 +174,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-indent fa-rotate-270'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -175,7 +185,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-mobile'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -186,7 +196,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-tablet'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -197,7 +207,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-train'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -208,7 +218,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-ellipsis-h'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -219,7 +229,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-clone'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -230,7 +240,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-pause'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -241,7 +251,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-bluetooth-b'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -252,7 +262,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-tty'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -263,7 +273,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-bolt'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -274,7 +284,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-usb'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -285,7 +295,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-fire-extinguisher'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -296,7 +306,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-building-o'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
@@ -307,7 +317,7 @@ $(document).on('appReady', function(){
                         .append($('<h4>')
                             .append($('<i>')
                                 .addClass('fa fa-globe'))
-                            .append(' '+d.service))
+                            .append(' '+escapeHtml(d.service)))
                         .append($('<div style="max-width:550px;">')
                             .append($('<table>')
                                 .addClass('table table-striped table-condensed')
